@@ -30,7 +30,8 @@ public class JsonWordRepository : IWordRepository
             }
 
             var json = File.ReadAllText(_filePath);
-            return JsonSerializer.Deserialize<AppData>(json) ?? Services.InitialData.Create();
+            var data = JsonSerializer.Deserialize<AppData>(json);
+            return Normalize(data);
         }
         catch (IOException)
         {
@@ -60,15 +61,26 @@ public class JsonWordRepository : IWordRepository
         var data = JsonSerializer.Deserialize<AppData>(json);
         if (data == null || data.Words == null)
         {
-            throw new InvalidDataException("������������ ������ JSON.");
+            throw new InvalidDataException("Некорректный формат JSON.");
         }
-        data.Statistics ??= new Statistics();
-        return data;
+        return Normalize(data);
     }
 
     public void Export(string filePath, AppData data)
     {
         var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(filePath, json);
+    }
+
+    private static AppData Normalize(AppData? data)
+    {
+        if (data == null)
+        {
+            return Services.InitialData.Create();
+        }
+
+        data.Words ??= new List<Word>();
+        data.Statistics ??= new Statistics();
+        return data;
     }
 }

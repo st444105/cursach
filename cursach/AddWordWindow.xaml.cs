@@ -18,13 +18,13 @@ public partial class AddWordWindow : Window
             TextBoxTranslation.Text = word.Translation;
             CategoryComboBox.SelectedItem = word.Category;
             CategoryComboBox.Text = word.Category;
-            Title = "�������� �����";
+            Title = "Изменить слово";
         }
         else
         {
             CategoryComboBox.SelectedItem = selectedCategory;
             CategoryComboBox.Text = selectedCategory ?? string.Empty;
-            Title = "�������� �����";
+            Title = "Добавить слово";
         }
     }
 
@@ -36,7 +36,7 @@ public partial class AddWordWindow : Window
 
         if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(translation) || string.IsNullOrWhiteSpace(category))
         {
-            MessageBox.Show("��������� �����, ������� � ���������.", "��������", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Заполните слово, перевод и категорию.", "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 

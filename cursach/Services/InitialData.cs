@@ -7,35 +7,35 @@ public static class InitialData
     public static readonly IReadOnlyDictionary<string, (string Text, string Translation)[]> Categories =
         new Dictionary<string, (string Text, string Translation)[]>
         {
-            ["��������"] = new[]
+            ["Животные"] = new[]
             {
-                ("chat", "���"), ("chien", "������"), ("cheval", "������"),
-                ("lapin", "������"), ("oiseau", "�����"), ("poisson", "����"), ("souris", "����")
+                ("chat", "кот"), ("chien", "собака"), ("cheval", "лошадь"),
+                ("lapin", "кролик"), ("oiseau", "птица"), ("poisson", "рыба"), ("souris", "мышь")
             },
-            ["�������"] = new[]
+            ["Глаголы"] = new[]
             {
-                ("manger", "����"), ("dormir", "�����"), ("courir", "������"),
-                ("lire", "������"), ("parler", "��������"), ("?crire", "������"), ("?couter", "�������")
+                ("manger", "есть"), ("dormir", "спать"), ("courir", "бегать"),
+                ("lire", "читать"), ("parler", "говорить"), ("écrire", "писать"), ("écouter", "слушать")
             },
-            ["������"] = new[]
+            ["Одежда"] = new[]
             {
-                ("chemise", "�������"), ("pantalon", "�����"), ("robe", "������"),
-                ("chaussure", "�����"), ("manteau", "������"), ("chapeau", "�����"), ("jupe", "����")
+                ("chemise", "рубашка"), ("pantalon", "брюки"), ("robe", "платье"),
+                ("chaussure", "туфля"), ("manteau", "пальто"), ("chapeau", "шляпа"), ("jupe", "юбка")
             },
-            ["���������"] = new[]
+            ["Профессии"] = new[]
             {
-                ("m?decin", "����"), ("professeur", "�������"), ("avocat", "�����"),
-                ("ing?nieur", "�������"), ("artiste", "��������"), ("boulanger", "������"), ("pilote", "�����")
+                ("médecin", "врач"), ("professeur", "учитель"), ("avocat", "юрист"),
+                ("ingénieur", "инженер"), ("artiste", "художник"), ("boulanger", "пекарь"), ("pilote", "пилот")
             },
-            ["�����"] = new[]
+            ["Цвета"] = new[]
             {
-                ("rouge", "�������"), ("bleu", "�����"), ("vert", "������"),
-                ("jaune", "�����"), ("noir", "������"), ("blanc", "�����"), ("orange", "���������")
+                ("rouge", "красный"), ("bleu", "синий"), ("vert", "зелёный"),
+                ("jaune", "жёлтый"), ("noir", "чёрный"), ("blanc", "белый"), ("orange", "оранжевый")
             },
-            ["�������� �������"] = new[]
+            ["Предметы дизайна"] = new[]
             {
-                ("lumi?re", "����"), ("forme", "�����"), ("texture", "��������"),
-                ("ombre", "����"), ("ligne", "�����"), ("couleur", "����"), ("motif", "����")
+                ("lumière", "свет"), ("forme", "форма"), ("texture", "текстура"),
+                ("ombre", "тень"), ("ligne", "линия"), ("couleur", "цвет"), ("motif", "узор")
             }
         };
 
