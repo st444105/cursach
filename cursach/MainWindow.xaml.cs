@@ -126,90 +126,6 @@ public partial class MainWindow : Window
                                    $"Процент правильных: {statistics.AccuracyPercent:F1}%";
     }
 
-    private void AddButton_Click(object sender, RoutedEventArgs e)
-    {
-        var category = CategoryComboBox.SelectedItem as string;
-        var dialog = new AddWordWindow(GetCategories(), category);
-        dialog.Owner = this;
-        if (dialog.ShowDialog() != true)
-        {
-            return;
-        }
-
-        if (_data.Words.Any(word => word.Category.Equals(dialog.Word.Category, StringComparison.OrdinalIgnoreCase)
-                                    && word.Text.Equals(dialog.Word.Text, StringComparison.OrdinalIgnoreCase)))
-        {
-            MessageBox.Show("Такое слово уже есть в выбранной категории.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        _data.Words.Add(dialog.Word);
-        _repository.Save(_data);
-        RefreshCategories();
-        CategoryComboBox.SelectedItem = dialog.Word.Category;
-    }
-
-    private void EditButton_Click(object sender, RoutedEventArgs e)
-    {
-        var word = _trainingService.CurrentWord;
-        if (word == null)
-        {
-            MessageBox.Show("Сначала выберите категорию со словами.", "Редактирование", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var dialog = new AddWordWindow(GetCategories(), word.Category, word);
-        dialog.Owner = this;
-        if (dialog.ShowDialog() != true)
-        {
-            return;
-        }
-
-        var duplicate = _data.Words.Any(item => item != word
-            && item.Category.Equals(dialog.Word.Category, StringComparison.OrdinalIgnoreCase)
-            && item.Text.Equals(dialog.Word.Text, StringComparison.OrdinalIgnoreCase));
-        if (duplicate)
-        {
-            MessageBox.Show("Такое слово уже есть в выбранной категории.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        word.Text = dialog.Word.Text;
-        word.Translation = dialog.Word.Translation;
-        word.Category = dialog.Word.Category;
-        _repository.Save(_data);
-        RefreshCategories();
-        CategoryComboBox.SelectedItem = word.Category;
-    }
-
-    private void DeleteButton_Click(object sender, RoutedEventArgs e)
-    {
-        var word = _trainingService.CurrentWord;
-        if (word == null)
-        {
-            return;
-        }
-
-        var result = MessageBox.Show($"Удалить слово \"{word.Text}\"?", "Удаление", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (result != MessageBoxResult.Yes)
-        {
-            return;
-        }
-
-        _data.Words.Remove(word);
-        _repository.Save(_data);
-        RefreshCategories();
-    }
-
-    private List<string> GetCategories()
-    {
-        return InitialData.Categories.Keys
-            .Concat(_data.Words.Select(word => word.Category))
-            .Where(category => !string.IsNullOrWhiteSpace(category))
-            .Distinct()
-            .ToList();
-    }
-
     private void ImportButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -258,5 +174,48 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(ex.Message, "Ошибка экспорта", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private void WordEditorButton_Click(object sender, RoutedEventArgs e)
+    {
+        var editor = new WordEditorWindow(_data, _repository, GetCategories())
+        {
+            Owner = this
+        };
+        editor.ShowDialog();
+        RefreshCategories();
+    }
+
+    private void ResetStatisticsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var confirmation = MessageBox.Show(
+            "Полностью сбросить статистику правильных и неправильных ответов?",
+            "Сброс статистики",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (confirmation != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _data.Statistics = new Statistics();
+        _trainingService.SetStatistics(_data.Statistics);
+        _repository.Save(_data);
+        UpdateStatistics();
+        if (CategoryComboBox.SelectedItem is string category)
+        {
+            ShowNextWord(category);
+        }
+    }
+
+    private List<string> GetCategories()
+    {
+        return Services.InitialData.Categories.Keys
+            .Concat(_data.Words.Select(word => word.Category))
+            .Where(category => !string.IsNullOrWhiteSpace(category))
+            .Distinct()
+            .ToList();
     }
 }

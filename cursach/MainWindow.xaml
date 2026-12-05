@@ -55,9 +55,8 @@
                 <TextBlock x:Name="StatisticsTextBlock" FontSize="14"/>
             </Border>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
-                <Button Content="Добавить слово" Width="130" Height="38" Margin="0,0,5,0" Click="AddButton_Click"/>
-                <Button Content="Изменить слово" Width="130" Height="38" Margin="0,0,5,0" Click="EditButton_Click"/>
-                <Button Content="Удалить слово" Width="130" Height="38" Click="DeleteButton_Click"/>
+                <Button Content="Редактор слов" Width="130" Height="38" Margin="0,0,5,0" Click="WordEditorButton_Click"/>
+                <Button Content="Сбросить статистику" Width="150" Height="38" Click="ResetStatisticsButton_Click"/>
             </StackPanel>
         </Grid>
     </Grid>
