@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Text;
 using System.Text.Json;
 using cursach.Models;
 
@@ -26,7 +27,9 @@ public class JsonWordRepository : IWordRepository
         {
             if (!File.Exists(_filePath))
             {
-                return Services.InitialData.Create();
+                var initialData = Services.InitialData.Create();
+                Save(initialData);
+                return initialData;
             }
 
             var json = File.ReadAllText(_filePath);
@@ -52,7 +55,7 @@ public class JsonWordRepository : IWordRepository
         }
 
         var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(_filePath, json);
+        File.WriteAllText(_filePath, json, new UTF8Encoding(false));
     }
 
     public AppData LoadFrom(string filePath)
@@ -69,18 +72,38 @@ public class JsonWordRepository : IWordRepository
     public void Export(string filePath, AppData data)
     {
         var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(filePath, json);
+        File.WriteAllText(filePath, json, new UTF8Encoding(false));
     }
 
     private static AppData Normalize(AppData? data)
     {
-        if (data == null)
+        var result = data ?? Services.InitialData.Create();
+        result.Words ??= new List<Word>();
+        result.Statistics ??= new Statistics();
+
+        result.Words = result.Words
+            .Where(word => word != null)
+            .Where(word => HasNoBrokenCharacters(word.Text)
+                           && HasNoBrokenCharacters(word.Translation)
+                           && HasNoBrokenCharacters(word.Category))
+            .ToList();
+
+        foreach (var initialWord in Services.InitialData.Create().Words)
         {
-            return Services.InitialData.Create();
+            var exists = result.Words.Any(word =>
+                word.Category.Equals(initialWord.Category, StringComparison.OrdinalIgnoreCase)
+                && word.Text.Equals(initialWord.Text, StringComparison.OrdinalIgnoreCase));
+            if (!exists)
+            {
+                result.Words.Add(initialWord);
+            }
         }
 
-        data.Words ??= new List<Word>();
-        data.Statistics ??= new Statistics();
-        return data;
+        return result;
+    }
+
+    private static bool HasNoBrokenCharacters(string value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && !value.Contains('\uFFFD');
     }
 }

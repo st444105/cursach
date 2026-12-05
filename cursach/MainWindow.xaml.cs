@@ -35,9 +35,17 @@ public partial class MainWindow : Window
         if (categories.Count > 0)
         {
             var selectedCategory = CategoryComboBox.SelectedItem as string;
-            CategoryComboBox.SelectedItem = selectedCategory != null && categories.Contains(selectedCategory)
+            var categoryToSelect = selectedCategory != null && categories.Contains(selectedCategory)
                 ? selectedCategory
                 : categories[0];
+            CategoryComboBox.SelectedItem = categoryToSelect;
+            ShowNextWord(categoryToSelect);
+        }
+        else
+        {
+            WordTextBlock.Text = "В категориях нет слов";
+            SetOptions(null);
+            SetOptionsEnabled(false);
         }
         UpdateStatistics();
     }
@@ -243,6 +251,7 @@ public partial class MainWindow : Window
         try
         {
             _repository.Export(dialog.FileName, _data);
+            RefreshCategories();
             MessageBox.Show("Данные экспортированы.", "Экспорт", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
