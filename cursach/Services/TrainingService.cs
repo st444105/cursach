@@ -16,7 +16,9 @@ public class TrainingService
 
     public Word? SelectNextWord(IEnumerable<Word> words, string category)
     {
-        var candidates = words.Where(word => word.Category == category).ToList();
+        var candidates = words
+            .Where(word => word.Category == category && !word.IsLearned)
+            .ToList();
         if (candidates.Count == 0)
         {
             CurrentWord = null;
@@ -25,7 +27,8 @@ public class TrainingService
         }
 
         CurrentWord = candidates[_random.Next(candidates.Count)];
-        var incorrectOptions = candidates
+        var allCategoryWords = words.Where(word => word.Category == category).ToList();
+        var incorrectOptions = allCategoryWords
             .Where(word => word != CurrentWord)
             .Select(word => word.Translation)
             .Distinct()
@@ -46,21 +49,25 @@ public class TrainingService
 
         CurrentOptions = incorrectOptions
             .Concat(new[] { CurrentWord.Translation })
+            .Distinct()
             .OrderBy(_ => _random.Next())
             .ToList();
         return CurrentWord;
     }
 
-    public bool CheckAnswer(string answer)
+    public bool CheckAnswer(string answer, string category)
     {
         var isCorrect = CurrentWord != null && answer == CurrentWord.Translation;
         if (isCorrect)
         {
             Statistics.CorrectAnswers++;
+            Statistics.CorrectAnswersByCategory[category] = Statistics.GetCorrectAnswers(category) + 1;
+            CurrentWord!.IsLearned = true;
         }
         else
         {
             Statistics.WrongAnswers++;
+            Statistics.WrongAnswersByCategory[category] = Statistics.GetWrongAnswers(category) + 1;
         }
 
         AnswerSubmitted?.Invoke(this, isCorrect);
@@ -70,5 +77,7 @@ public class TrainingService
     public void SetStatistics(Statistics statistics)
     {
         Statistics = statistics;
+        Statistics.CorrectAnswersByCategory ??= new Dictionary<string, int>();
+        Statistics.WrongAnswersByCategory ??= new Dictionary<string, int>();
     }
 }

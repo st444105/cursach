@@ -67,7 +67,13 @@ public partial class MainWindow : Window
         var word = _trainingService.SelectNextWord(_data.Words, category);
         if (word == null)
         {
-            WordTextBlock.Text = "В категории нет слов";
+            var hasCategoryWords = _data.Words.Any(item => item.Category == category);
+            var allLearned = hasCategoryWords && _data.Words
+                .Where(item => item.Category == category)
+                .All(item => item.IsLearned);
+            WordTextBlock.Text = allLearned
+                ? "Все слова категории изучены!"
+                : "В категории нет слов";
             SetOptions(null);
             SetOptionsEnabled(false);
             return;
@@ -101,10 +107,22 @@ public partial class MainWindow : Window
             return;
         }
 
-        var isCorrect = _trainingService.CheckAnswer(answer);
+        var isCorrect = _trainingService.CheckAnswer(answer, CategoryComboBox.SelectedItem as string ?? string.Empty);
         ResultTextBlock.Text = isCorrect ? "Правильно" : "Неправильно";
-        SetOptionsEnabled(false);
-        NextButton.IsEnabled = true;
+        if (CategoryComboBox.SelectedItem is string category
+            && _data.Words.Where(word => word.Category == category).All(word => word.IsLearned))
+        {
+            WordTextBlock.Text = "Все слова категории изучены!";
+            SetOptions(null);
+            SetOptionsEnabled(false);
+            NextButton.IsEnabled = false;
+        }
+        else
+        {
+            SetOptionsEnabled(false);
+            NextButton.IsEnabled = true;
+        }
+
         UpdateStatistics();
         _repository.Save(_data);
     }
@@ -120,10 +138,17 @@ public partial class MainWindow : Window
     private void UpdateStatistics()
     {
         var statistics = _trainingService.Statistics;
-        StatisticsTextBlock.Text = $"Верных ответов: {statistics.CorrectAnswers}\n" +
+        StatisticsTextBlock.Text = "Статистика по всем категориям:\n" +
+                                   $"Верных ответов: {statistics.CorrectAnswers}\n" +
                                    $"Ошибок: {statistics.WrongAnswers}\n" +
                                    $"Всего ответов: {statistics.TotalAnswers}\n" +
                                    $"Процент правильных: {statistics.AccuracyPercent:F1}%";
+
+        if (CategoryComboBox.SelectedItem is string category)
+        {
+            StatisticsTextBlock.Text += $"\n{category}: верно {statistics.GetCorrectAnswers(category)}, " +
+                                        $"ошибок {statistics.GetWrongAnswers(category)}";
+        }
     }
 
     private void ImportButton_Click(object sender, RoutedEventArgs e)
@@ -208,6 +233,37 @@ public partial class MainWindow : Window
         {
             ShowNextWord(category);
         }
+    }
+
+    private void ResetCategoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (CategoryComboBox.SelectedItem is not string category)
+        {
+            return;
+        }
+
+        var confirmation = MessageBox.Show(
+            $"Изучить категорию \"{category}\" заново? Статистика этой категории будет очищена.",
+            "Изучение категории заново",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+
+        if (confirmation != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        foreach (var word in _data.Words.Where(word => word.Category == category))
+        {
+            word.IsLearned = false;
+        }
+
+        _data.Statistics.ResetCategory(category);
+        _trainingService.SetStatistics(_data.Statistics);
+        _repository.Save(_data);
+        UpdateStatistics();
+        ShowNextWord(category);
     }
 
     private List<string> GetCategories()

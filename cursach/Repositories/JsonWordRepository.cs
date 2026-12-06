@@ -80,6 +80,8 @@ public class JsonWordRepository : IWordRepository
         var result = data ?? Services.InitialData.Create();
         result.Words ??= new List<Word>();
         result.Statistics ??= new Statistics();
+        result.Statistics.CorrectAnswersByCategory ??= new Dictionary<string, int>();
+        result.Statistics.WrongAnswersByCategory ??= new Dictionary<string, int>();
 
         result.Words = result.Words
             .Where(word => word != null)
