@@ -8,4 +8,14 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Remove="bgshka.png" />
+    <None Remove="Снимок экрана %2855%29.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="bgshka.png" />
+    <Resource Include="Снимок экрана (55).png" />
+  </ItemGroup>
+
 </Project>

@@ -8,12 +8,12 @@ namespace cursach;
 public partial class WordEditorWindow : Window
 {
     private readonly AppData _data;
-    private readonly JsonWordRepository _repository;
+    private readonly IWordRepository _repository;
     private readonly List<string> _categories;
 
     public event EventHandler? WordsChanged;
 
-    public WordEditorWindow(AppData data, JsonWordRepository repository, IEnumerable<string> categories)
+    public WordEditorWindow(AppData data, IWordRepository repository, IEnumerable<string> categories)
     {
         InitializeComponent();
         _data = data;

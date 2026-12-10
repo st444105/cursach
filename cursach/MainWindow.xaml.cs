@@ -1,4 +1,4 @@
-п»їusing System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using cursach.Models;
@@ -9,7 +9,7 @@ namespace cursach;
 
 public partial class MainWindow : Window
 {
-    private readonly JsonWordRepository _repository = new();
+    private IWordRepository _repository = new JsonWordRepository();
     private readonly TrainingService _trainingService = new();
     private AppData _data;
 
@@ -43,7 +43,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            WordTextBlock.Text = "Р’ РєР°С‚РµРіРѕСЂРёСЏС… РЅРµС‚ СЃР»РѕРІ";
+            WordTextBlock.Text = "В категориях нет слов";
             SetOptions(null);
             SetOptionsEnabled(false);
         }
@@ -72,8 +72,8 @@ public partial class MainWindow : Window
                 .Where(item => item.Category == category)
                 .All(item => item.IsLearned);
             WordTextBlock.Text = allLearned
-                ? "Р’СЃРµ СЃР»РѕРІР° РєР°С‚РµРіРѕСЂРёРё РёР·СѓС‡РµРЅС‹!"
-                : "Р’ РєР°С‚РµРіРѕСЂРёРё РЅРµС‚ СЃР»РѕРІ";
+                ? "Все слова категории изучены!"
+                : "В категории нет слов";
             SetOptions(null);
             SetOptionsEnabled(false);
             return;
@@ -108,11 +108,11 @@ public partial class MainWindow : Window
         }
 
         var isCorrect = _trainingService.CheckAnswer(answer, CategoryComboBox.SelectedItem as string ?? string.Empty);
-        ResultTextBlock.Text = isCorrect ? "РџСЂР°РІРёР»СЊРЅРѕ" : "РќРµРїСЂР°РІРёР»СЊРЅРѕ";
+        ResultTextBlock.Text = isCorrect ? "Правильно" : "Неправильно";
         if (CategoryComboBox.SelectedItem is string category
             && _data.Words.Where(word => word.Category == category).All(word => word.IsLearned))
         {
-            WordTextBlock.Text = "Р’СЃРµ СЃР»РѕРІР° РєР°С‚РµРіРѕСЂРёРё РёР·СѓС‡РµРЅС‹!";
+            WordTextBlock.Text = "Все слова категории изучены!";
             SetOptions(null);
             SetOptionsEnabled(false);
             NextButton.IsEnabled = false;
@@ -138,16 +138,16 @@ public partial class MainWindow : Window
     private void UpdateStatistics()
     {
         var statistics = _trainingService.Statistics;
-        StatisticsTextBlock.Text = "РЎС‚Р°С‚РёСЃС‚РёРєР° РїРѕ РІСЃРµРј РєР°С‚РµРіРѕСЂРёСЏРј:\n" +
-                                   $"Р’РµСЂРЅС‹С… РѕС‚РІРµС‚РѕРІ: {statistics.CorrectAnswers}\n" +
-                                   $"РћС€РёР±РѕРє: {statistics.WrongAnswers}\n" +
-                                   $"Р’СЃРµРіРѕ РѕС‚РІРµС‚РѕРІ: {statistics.TotalAnswers}\n" +
-                                   $"РџСЂРѕС†РµРЅС‚ РїСЂР°РІРёР»СЊРЅС‹С…: {statistics.AccuracyPercent:F1}%";
+        StatisticsTextBlock.Text = "Статистика по всем категориям:\n" +
+                                   $"Верных ответов: {statistics.CorrectAnswers}\n" +
+                                   $"Ошибок: {statistics.WrongAnswers}\n" +
+                                   $"Всего ответов: {statistics.TotalAnswers}\n" +
+                                   $"Процент правильных: {statistics.AccuracyPercent:F1}%";
 
         if (CategoryComboBox.SelectedItem is string category)
         {
-            StatisticsTextBlock.Text += $"\n{category}: РІРµСЂРЅРѕ {statistics.GetCorrectAnswers(category)}, " +
-                                        $"РѕС€РёР±РѕРє {statistics.GetWrongAnswers(category)}";
+            StatisticsTextBlock.Text += $"\n{category}: верно {statistics.GetCorrectAnswers(category)}, " +
+                                        $"ошибок {statistics.GetWrongAnswers(category)}";
         }
     }
 
@@ -155,8 +155,8 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-            Title = "Р—Р°РіСЂСѓР·РёС‚СЊ РґР°РЅРЅС‹Рµ"
+            Filter = "JSON files (*.json)|*.json|Text files (*.txt)|*.txt|All files (*.*)|*.*",
+            Title = "Загрузить данные"
         };
         if (dialog.ShowDialog() != true)
         {
@@ -165,6 +165,16 @@ public partial class MainWindow : Window
 
         try
         {
+            var extension = System.IO.Path.GetExtension(dialog.FileName);
+            if (extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
+            {
+                _repository = new TxtWordRepository(dialog.FileName);
+            }
+            else
+            {
+                _repository = new JsonWordRepository(dialog.FileName);
+            }
+
             _data = _repository.LoadFrom(dialog.FileName);
             _trainingService.SetStatistics(_data.Statistics);
             _repository.Save(_data);
@@ -172,7 +182,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "РћС€РёР±РєР° РёРјРїРѕСЂС‚Р°", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Ошибка импорта", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -180,8 +190,8 @@ public partial class MainWindow : Window
     {
         var dialog = new SaveFileDialog
         {
-            Filter = "JSON files (*.json)|*.json",
-            Title = "Р­РєСЃРїРѕСЂС‚ РґР°РЅРЅС‹С…",
+            Filter = "JSON files (*.json)|*.json|Text files (*.txt)|*.txt",
+            Title = "Экспорт данных",
             FileName = "francais.json"
         };
         if (dialog.ShowDialog() != true)
@@ -191,13 +201,24 @@ public partial class MainWindow : Window
 
         try
         {
-            _repository.Export(dialog.FileName, _data);
+            IWordRepository repository;
+            var extension = System.IO.Path.GetExtension(dialog.FileName);
+            if (extension.Equals(".txt", StringComparison.OrdinalIgnoreCase))
+            {
+                repository = new TxtWordRepository(dialog.FileName);
+            }
+            else
+            {
+                repository = new JsonWordRepository(dialog.FileName);
+            }
+
+            repository.Export(dialog.FileName, _data);
             RefreshCategories();
-            MessageBox.Show("Р”Р°РЅРЅС‹Рµ СЌРєСЃРїРѕСЂС‚РёСЂРѕРІР°РЅС‹.", "Р­РєСЃРїРѕСЂС‚", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Данные экспортированы.", "Экспорт", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "РћС€РёР±РєР° СЌРєСЃРїРѕСЂС‚Р°", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "Ошибка экспорта", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -214,8 +235,8 @@ public partial class MainWindow : Window
     private void ResetStatisticsButton_Click(object sender, RoutedEventArgs e)
     {
         var confirmation = MessageBox.Show(
-            "РџРѕР»РЅРѕСЃС‚СЊСЋ СЃР±СЂРѕСЃРёС‚СЊ СЃС‚Р°С‚РёСЃС‚РёРєСѓ РїСЂР°РІРёР»СЊРЅС‹С… Рё РЅРµРїСЂР°РІРёР»СЊРЅС‹С… РѕС‚РІРµС‚РѕРІ?",
-            "РЎР±СЂРѕСЃ СЃС‚Р°С‚РёСЃС‚РёРєРё",
+            "Полностью сбросить статистику правильных и неправильных ответов?",
+            "Сброс статистики",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
             MessageBoxResult.No);
@@ -243,8 +264,8 @@ public partial class MainWindow : Window
         }
 
         var confirmation = MessageBox.Show(
-            $"РР·СѓС‡РёС‚СЊ РєР°С‚РµРіРѕСЂРёСЋ \"{category}\" Р·Р°РЅРѕРІРѕ? РЎС‚Р°С‚РёСЃС‚РёРєР° СЌС‚РѕР№ РєР°С‚РµРіРѕСЂРёРё Р±СѓРґРµС‚ РѕС‡РёС‰РµРЅР°.",
-            "РР·СѓС‡РµРЅРёРµ РєР°С‚РµРіРѕСЂРёРё Р·Р°РЅРѕРІРѕ",
+            $"Изучить категорию \"{category}\" заново? Статистика этой категории будет очищена.",
+            "Изучение категории заново",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
             MessageBoxResult.No);
